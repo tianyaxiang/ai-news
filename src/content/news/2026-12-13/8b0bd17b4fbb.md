@@ -1,0 +1,44 @@
+---
+title: "Miser: an economical Common Lisp"
+originalUrl: "https://www.stylewarning.com/posts/miser/"
+date: "2026-12-12T17:16:35.000Z"
+excerpt: true
+---
+
+> 本文为原文前 6,000 字符的节选翻译，完整内容请查看原文。
+
+Miser is a new, cross-platform implementation of ANSI Common Lisp that can shake a ‘Hello, World’ executable down to 1 MiB and compile projects as complicated as SBCL or Coalton. By Robert Smith.
+
+Miser 是一个全新的跨平台 ANSI Common Lisp 实现，它能将“Hello, World”可执行文件压缩至 1 MiB，并能编译像 SBCL 或 Coalton 这样复杂的项目。作者：Robert Smith。
+
+Contents: Lisp? In this economy? Common Lisp has not succeeded at beating the allegations of being bloated. Using the most popular implementation of Lisp, native executables regularly weigh in at tens, even hundreds of megabytes. To combat this, one supported option is to dynamically link a compression library so the executable automatically decompresses itself into memory before hitting your main() function. Usually this doesn’t matter so much; who cares if my long-running web server is hefty? But this also takes value away from Lisp in other circumstances, where smaller executables matter, such as command-line utilities or more restricted environments. To work around this, Lispers have employed interesting hacks, such as piling a dozen command-line utilities into one binary executable, and using keywords to dispatch which one gets invoked, so your ls | grep implemented in Common Lisp actually invokes an alias like megacli ls | megacli grep.
+
+目录：Lisp？在这种经济环境下？Common Lisp 一直未能摆脱臃肿的指责。使用最流行的 Lisp 实现时，原生可执行文件通常重达数十甚至数百兆字节。为了解决这个问题，一种受支持的方案是动态链接压缩库，使可执行文件在进入 main() 函数之前自动解压到内存中。通常这无关紧要；谁会在意我长期运行的 Web 服务器是否笨重呢？但这在其他情况下削弱了 Lisp 的价值，比如在需要较小可执行文件的场景中，如命令行工具或受限环境。为了绕过这一点，Lisp 程序员采用了有趣的技巧，例如将十几个命令行工具堆叠到一个二进制可执行文件中，并使用关键字来分发调用，因此你用 Common Lisp 实现的 ls | grep 实际上调用的是类似 megacli ls | megacli grep 的别名。
+
+It’s not just executable size that contributes to this feeling of bloat. Another is that many Lisp implementations require you to specify how much memory your program will be allowed to use, beyond which your program will simply die. Most people choose a “heap size” of between 4 and 16 GiB, with 1 GiB being a bare-bones minimum that leaves little room for doing—or even loading—much code. Setting a heap limit may not be so bad, but there’s a consequent problem that doubles down on its bloated perception, namely that Lisp runtimes often see the fixed heap as territory for run-time optimization. If the runtime has 16 GiB dedicated to it, why shouldn’t it use that to its advantage?
+
+导致这种臃肿感的不仅仅是可执行文件的大小。另一个原因是，许多 Lisp 实现要求你指定程序允许使用的内存量，超过该限制程序就会直接崩溃。大多数人选择 4 到 16 GiB 的“堆大小”，而 1 GiB 是几乎无法运行或加载太多代码的最低限度。设置堆限制本身可能不算太糟，但随之而来的问题加剧了其臃肿的印象，即 Lisp 运行时通常将固定堆视为运行时优化的领地。如果运行时拥有 16 GiB 的专用内存，为什么不利用它来发挥优势呢？
+
+Now, all of the above depends heavily on the implementation. In my experience, though, nothing—at least nothing that appears to be actively maintained—seems to hit a sweet spot as a sort of blue-collar Lisp implementation used for building little apps that you want to chuck into your $PATH or lob onto your server. What Lisp should I reach for if I want reasonably small application binaries out-of-the-box that consume reasonably small amounts of memory, while still being entirely practical for “real” Common Lisp programming?
+
+当然，以上所有内容都很大程度上取决于具体的实现。然而根据我的经验，似乎没有任何一个（至少是没有被积极维护的）实现能达到一个“蓝领”Lisp 实现的平衡点，即适合构建那些你想直接扔进 $PATH 或部署到服务器上的小型应用程序。如果我想要开箱即用、体积适中、内存占用合理，同时又完全适用于“真实”Common Lisp 编程的 Lisp，我该选择哪一个呢？
+
+Miser is a new Common Lisp implementation that aims to be just that. In terms of its pragmatism: It’s 64-bit. That gives us decently fast, unboxed arithmetic with 62-bit integers, 32-bit floats, and 64-bit floats. It doesn’t have a fixed heap size, and growth of that heap is dynamic yet conservative. It can load big, complicated projects. It can cross-compile SBCL and it can load Coalton. A cold load of Coalton and its dependencies takes around 3.5 minutes, whereas in CLISP it takes 5 minutes and in ECL it takes 35 minutes. It’s ANSI-compliant, with nice ANSI extensions such as package-local nicknames. The compiler is good enough to bootstrap itself. It’s based on a portable, compact bytecode. Lisp code is compiled into a format that is cross-platform. Miser’s tapes (chunks of object code) and worlds (entire software images) can be sent between platforms. It can compile down to executables that can be code-signed on Windows and Mac and doesn’t use runtime-allocated executable memory.
+
+Miser 是一个新的 Common Lisp 实现，旨在实现这一目标。就其实用性而言：它是 64 位的。这为我们提供了相当快速的非装箱算术运算，支持 62 位整数、32 位浮点数和 64 位浮点数。它没有固定的堆大小，堆的增长是动态且保守的。它可以加载大型、复杂的项目。它可以交叉编译 SBCL 并加载 Coalton。冷加载 Coalton 及其依赖项大约需要 3.5 分钟，而在 CLISP 中需要 5 分钟，在 ECL 中则需要 35 分钟。它符合 ANSI 标准，并具有诸如包局部昵称等优秀的 ANSI 扩展。编译器足以实现自举。它基于一种可移植的紧凑字节码。Lisp 代码被编译成跨平台格式。Miser 的磁带（目标代码块）和世界（整个软件镜像）可以在不同平台间传输。它可以编译成可在 Windows 和 Mac 上进行代码签名的可执行文件，且不使用运行时分配的可执行内存。
+
+In terms of thriftiness: It has built-in tree shaking. A “hello world” application weighs in at around 1 MiB on disk. Even without tree shaking, the whole Common Lisp implementation—with a debugger, REPL, and documentation—is about 3 MiB. Opening a REPL consumes about 3 MiB of RAM. The implementation easily fits into the context window of LLMs if that’s your bag. The VM is about 10k lines of C, the compiler is about 7k lines of Lisp, and the CL library code is about 28k lines of Lisp. Miser’s resident memory is typically quite competitive compared to other implementations.
+
+就其节俭性而言：它内置了树摇（tree shaking）功能。“Hello world”应用程序在磁盘上仅占用约 1 MiB。即使不使用树摇，整个 Common Lisp 实现（包含调试器、REPL 和文档）也仅约 3 MiB。打开一个 REPL 仅消耗约 3 MiB 的内存。如果你有需要，该实现可以轻松放入 LLM 的上下文窗口中。虚拟机约为 1 万行 C 代码，编译器约为 7 千行 Lisp 代码，CL 库代码约为 2.8 万行 Lisp 代码。与其他实现相比，Miser 的常驻内存通常非常有竞争力。
+
+Miser is not an exercise in absolute minimalism, however. We decided to not pursue aggressive leanness at the expense of practicality. (If we wanted that, perhaps a simple tree-walking interpreter would do.) I think there’s still more we could do to trim the fat, but already, Miser outperforms its peers in this respect. Miser is not in the same league as SBCL or even CCL in terms of raw speed of compiled code. For ordinary work like pushing bits around and slinging lists, it’s around 2–5x slower. For optimized number crunching of 32-bit floats, it will be much worse. However, Miser is no slouch: it matches or outperforms implementations like ECL and CLISP, taking as little as one-fiftieth of their wall-clock time in floating-point arithmetic, generic function dispatch, and string output benchmarks. Depending on our appetite for faster code in the future, we have many avenues to make the implementation more complex.
+
+然而，Miser 并非绝对极简主义的练习。我们决定不以牺牲实用性为代价去追求极致的精简。（如果我们想要那样，也许一个简单的树遍历解释器就足够了。）我认为我们还有更多可以做来去除冗余，但 Miser 在这方面已经优于同行。在编译代码的原始速度方面，Miser 与 SBCL 甚至 CCL 不在一个量级。对于像位操作和列表处理这样的普通工作，它大约慢 2-5 倍。对于 32 位浮点数的优化数值计算，情况会更糟。然而，Miser 并不逊色：它在浮点算术、通用函数分发和字符串输出基准测试中，表现与 ECL 和 CLISP 持平或更优，耗时仅为后者的五十分之一。根据未来对更快代码的需求，我们有很多途径可以使该实现变得更加复杂。
+
+Go check out Miser; it’s built for Windows (x64, ARM), macOS (ARM), and Linux (x64, ARM). Pipe code to miser: PS> '(format t "apple ~F" (* 4 (atan 1)))' | .\miser.exe apple 3.1415927 NIL Run a Lisp file: PS> Get-Content .\hello.lisp (write-line "Hello, world!") PS> .\miser.exe hello.lisp Hello, world! Or have fun in the REPL with circular lists: PS> .\miser.exe CL-USER> (setq *print-circle* t) T CL-USER> (defun circle (x) (rplacd x x)) CIRCLE CL-USER> (disassemble #'circle) ; CIRCLE: a frame of 1, 9 bytes of bytecode, 0 constants 0 entry-exact 1 2 lda 0 4 set-cdr 0 6 lda 0 8 return NIL CL-USER> (defparameter *o* (cons 'miser nil)) *O* CL-USER> (circle *o*) #1=(MISER . #1#) I’d love to hear what Miser needs to get your app to work. It comes with a patched ASDF, and Coalton straight from Git already works.
+
+去看看 Miser 吧；它支持 Windows (x64, ARM)、macOS (ARM) 和 Linux (x64, ARM)。通过管道将代码传给 miser：PS> '(format t "apple ~F" (* 4 (atan 1)))' | .\miser.exe apple 3.1415927 NIL 运行 Lisp 文件：PS> Get-Content .\hello.lisp (write-line "Hello, world!") PS> .\miser.exe hello.lisp Hello, world! 或者在 REPL 中使用循环列表玩得开心：PS> .\miser.exe CL-USER> (setq *print-circle* t) T CL-USER> (defun circle (x) (rplacd x x)) CIRCLE CL-USER> (disassemble #'circle) ; CIRCLE: a frame of 1, 9 bytes of bytecode, 0 constants 0 entry-exact 1 2 lda 0 4 set-cdr 0 6 lda 0 8 return NIL CL-USER> (defparameter *o* (cons 'miser nil)) *O* CL-USER> (circle *o*) #1=(MISER . #1#) 我很想听听 Miser 需要什么才能让你的应用程序运行起来。它附带了一个修补过的 ASDF，并且直接从 Git 获取的 Coalton 已经可以工作了。
+
+Stewardship and AI-assisted programming: Miser was built with the assistance of AI. I haven’t publicly said anything substantial about AI, so I want to make some remarks on this because of some general patterns (at least in the Lisp community) I’ve seen in response to AI projects. Whenever a new vibecoded artifact hits the Lisp market,
+
+管理与 AI 辅助编程：Miser 是在 AI 的辅助下构建的。我之前没有公开谈论过关于 AI 的实质性内容，所以我想就此发表一些看法，因为我观察到（至少在 Lisp 社区中）对 AI 项目的反应存在一些普遍模式。每当一个新的“氛围编码”（vibecoded）产物进入 Lisp 市场时，
